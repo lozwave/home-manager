@@ -1560,7 +1560,7 @@ function purchaseItem(id) {
   // Clear search after action
   const searchEl = document.getElementById('shop-search');
   if (searchEl) searchEl.value = '';
-  save(); renderShopItems(); renderCatTabs(); updateCounts();
+  save(); renderShopItems(); renderPurchased(); renderCatTabs(); updateCounts();
 }
 
 function editShopItem(id) {
@@ -1627,54 +1627,59 @@ function changeQty(id, delta) {
   save(); renderShopItems();
 }
 
+function normHe(str) {
+  return (str || '').toLowerCase().replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ');
+}
+
 function showShopSuggestions() {
   const input = document.getElementById('shop-name-input');
   const el = document.getElementById('shop-suggestions');
-  const term = input.value.trim().toLowerCase();
+  const term = normHe(input.value.trim());
   if (!term) { el.style.display = 'none'; return; }
 
-  const shopMatches = state.shopItems.filter(i => i.name.toLowerCase().includes(term) && i.category === state.activeCategory);
-  const purchasedMatches = state.purchasedItems.filter(i => i.name.toLowerCase().includes(term) && i.category === state.activeCategory);
+  const shopMatches = state.shopItems.filter(i => normHe(i.name).includes(term) && i.category === state.activeCategory);
+  const purchasedMatches = state.purchasedItems.filter(i => normHe(i.name).includes(term) && i.category === state.activeCategory);
 
   if (shopMatches.length === 0 && purchasedMatches.length === 0) { el.style.display = 'none'; return; }
 
   el.innerHTML = '';
 
-  shopMatches.slice(0,5).forEach(item => {
-    const div = document.createElement('div');
-    div.style.cssText = 'padding:8px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:0.5px solid var(--gray-border);font-size:13px';
-    div.innerHTML = `
-      <span>${item.name}</span>
-      <div style="display:flex;gap:4px">
-        <button onmousedown="event.preventDefault();openPriceSearchByName('${item.name.replace(/'/g,"\\'")}'" style="font-size:11px;background:var(--gray-bg);color:var(--text);border:1px solid var(--gray-border);border-radius:4px;padding:3px 6px;cursor:pointer;font-family:Heebo,sans-serif">🔍</button>
-        <button style="font-size:11px;background:var(--green);color:white;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font-family:Heebo,sans-serif">✅ סמן כנרכש</button>
-      </div>`;
-    div.onmousedown = (e) => {
-      if (e.target.tagName === 'BUTTON') return;
-      e.preventDefault();
-      purchaseItem(item.id);
-      clearShopInput();
-    };
-    el.appendChild(div);
-  });
-
-  purchasedMatches.slice(0,5).forEach(item => {
-    const div = document.createElement('div');
-    div.style.cssText = 'padding:8px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:0.5px solid var(--gray-border);font-size:13px';
-    div.innerHTML = `
-      <span style="text-decoration:line-through;color:var(--gray-text)">${item.name}</span>
-      <div style="display:flex;gap:4px">
-        <button onmousedown="event.preventDefault();openPriceSearchByName('${item.name.replace(/'/g,"\\'")}'" style="font-size:11px;background:var(--gray-bg);color:var(--text);border:1px solid var(--gray-border);border-radius:4px;padding:3px 6px;cursor:pointer;font-family:Heebo,sans-serif">🔍</button>
-        <button style="font-size:11px;background:var(--gray-bg);color:var(--text);border:1px solid var(--gray-border);border-radius:4px;padding:3px 8px;cursor:pointer;font-family:Heebo,sans-serif">↩️ החזר לרשימה</button>
-      </div>`;
-    div.onmousedown = (e) => {
-      if (e.target.tagName === 'BUTTON') return;
-      e.preventDefault();
-      unpurchaseItem(item.id);
-      clearShopInput();
-    };
-    el.appendChild(div);
-  });
+  const rowStyle = 'padding:8px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:0.5px solid var(--gray-border);font-size:13px';
+  const btnBase = "font-size:11px;border-radius:4px;padding:5px 9px;cursor:pointer;font-family:Heebo,sans-serif;";
+  const makeBtn = (label, style, handler) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = btnBase + style;
+    // keep focus in the input so the dropdown isn't dismissed before the click lands
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', e => { e.stopPropagation(); handler(); });
+    return b;
+  };
+  const addRow = (item, purchased) => {
+    const row = document.createElement('div');
+    row.style.cssText = rowStyle;
+    const name = document.createElement('span');
+    name.textContent = item.name;
+    name.style.flex = '1';
+    if (purchased) name.style.cssText += ';text-decoration:line-through;color:var(--gray-text)';
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:4px;flex-shrink:0';
+    actions.appendChild(makeBtn('🔍', 'background:var(--gray-bg);color:var(--text);border:1px solid var(--gray-border);',
+      () => openPriceSearchByName(item.name)));
+    if (purchased) {
+      actions.appendChild(makeBtn('↩️ החזר לרשימה', 'background:var(--gray-bg);color:var(--text);border:1px solid var(--gray-border);',
+        () => { unpurchaseItem(item.id); clearShopInput(); }));
+    } else {
+      actions.appendChild(makeBtn('✅ סמן כנרכש', 'background:var(--green);color:white;border:none;',
+        () => { purchaseItem(item.id); clearShopInput(); }));
+    }
+    row.appendChild(name);
+    row.appendChild(actions);
+    el.appendChild(row);
+  };
+  shopMatches.slice(0,5).forEach(item => addRow(item, false));
+  purchasedMatches.slice(0,5).forEach(item => addRow(item, true));
 
   el.style.display = 'block';
   setTimeout(() => document.addEventListener('click', () => { el.style.display = 'none'; }, {once:true}), 10);
@@ -1683,12 +1688,12 @@ function showShopSuggestions() {
 function showTravelSuggestions() {
   const input = document.getElementById('travel-name-input');
   const el = document.getElementById('travel-suggestions');
-  const term = input.value.trim().toLowerCase();
+  const term = normHe(input.value.trim());
   const person = state.activeTravelPerson;
   if (!term) { el.style.display = 'none'; return; }
 
   const allItems = state.travelItems.filter(i => i.person === person);
-  const matches = allItems.filter(i => i.name.toLowerCase().includes(term));
+  const matches = allItems.filter(i => normHe(i.name).includes(term));
 
   if (matches.length === 0) { el.style.display = 'none'; return; }
 
