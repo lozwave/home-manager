@@ -517,7 +517,7 @@
     <div class="add-row" style="flex-wrap:wrap;position:relative">
       <div style="flex:1;min-width:120px">
         <input type="text" id="shop-name-input" placeholder="🔍 הוספה / חיפוש פריט..." onkeydown="if(event.key==='Enter')addShopItem()" oninput="showShopSuggestions()" style="width:100%">
-        <div id="shop-suggestions" style="display:none;position:absolute;top:100%;right:0;left:0;background:white;border:1px solid var(--gray-border);border-radius:var(--radius-sm);z-index:50;max-height:320px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.25)"></div>
+        <div id="shop-suggestions" style="display:none;position:absolute;top:100%;right:0;left:0;background:white;border:1px solid var(--gray-border);border-radius:var(--radius-sm);z-index:50;max-height:220px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.25)"></div>
       </div>
       <select id="shop-prodcat-input" style="flex:1;min-width:100px;font-size:13px">
         <option value="">קטגוריה...</option>
@@ -690,7 +690,7 @@
     <div class="add-row" style="flex-wrap:wrap;background:var(--gray-bg);border-bottom:1px solid var(--gray-border);position:relative">
       <div style="flex:1;min-width:120px">
         <input type="text" id="travel-name-input" placeholder="פריט לארוז..." onkeydown="if(event.key==='Enter')addTravelItem()" oninput="showTravelSuggestions()" style="width:100%">
-        <div id="travel-suggestions" style="display:none;position:absolute;top:100%;right:0;left:0;background:white;border:1px solid var(--gray-border);border-radius:var(--radius-sm);z-index:50;max-height:320px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.25)"></div>
+        <div id="travel-suggestions" style="display:none;position:absolute;top:100%;right:0;left:0;background:white;border:1px solid var(--gray-border);border-radius:var(--radius-sm);z-index:50;max-height:220px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.25)"></div>
       </div>
       <select id="travel-cat-input" style="flex:1;min-width:100px;font-size:13px;padding:7px 10px;border:1px solid var(--gray-border);border-radius:var(--radius-sm);font-family:'Heebo',sans-serif;direction:rtl">
         <option value="">קטגוריה...</option>
@@ -1644,8 +1644,8 @@ function showShopSuggestions() {
 
   el.innerHTML = '';
 
-  const rowStyle = 'padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:0.5px solid var(--gray-border);font-size:16px';
-  const btnBase = "font-size:13px;border-radius:6px;padding:8px 12px;cursor:pointer;font-family:Heebo,sans-serif;";
+  const rowStyle = 'padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:0.5px solid var(--gray-border);font-size:14px';
+  const btnBase = "font-size:12px;border-radius:5px;padding:6px 10px;cursor:pointer;font-family:Heebo,sans-serif;";
   const makeBtn = (label, style, handler) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1700,7 +1700,7 @@ function showTravelSuggestions() {
   el.innerHTML = '';
   matches.slice(0,8).forEach(item => {
     const div = document.createElement('div');
-    div.style.cssText = 'padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:0.5px solid var(--gray-border);font-size:16px';
+    div.style.cssText = 'padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:0.5px solid var(--gray-border);font-size:14px';
     const status = item.packed ? 'נארז' : item.archived ? 'במאגר' : 'לארוז';
     const statusColor = item.packed ? 'var(--green-dark)' : item.archived ? 'var(--gray-text)' : '#059669';
     const statusBg = item.packed ? 'var(--green-light)' : item.archived ? 'var(--gray-bg)' : '#ECFDF5';
