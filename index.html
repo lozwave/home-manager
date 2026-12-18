@@ -689,7 +689,7 @@
     <!-- Add item row -->
     <div class="add-row" style="flex-wrap:wrap;background:var(--gray-bg);border-bottom:1px solid var(--gray-border);position:relative">
       <div style="flex:1;min-width:120px">
-        <input type="text" id="travel-name-input" placeholder="פריט לארוז..." onkeydown="if(event.key==='Enter')addTravelItem()" oninput="showTravelSuggestions()" style="width:100%">
+        <input type="text" id="travel-name-input" placeholder="🔍 הוספה / חיפוש פריט..." onkeydown="if(event.key==='Enter')addTravelItem()" oninput="showTravelSuggestions()" style="width:100%">
         <div id="travel-suggestions" style="display:none;position:absolute;top:100%;right:0;left:0;background:white;border:1px solid var(--gray-border);border-radius:var(--radius-sm);z-index:50;max-height:220px;overflow-y:auto;box-shadow:0 4px 16px rgba(0,0,0,0.25)"></div>
       </div>
       <select id="travel-cat-input" style="flex:1;min-width:100px;font-size:13px;padding:7px 10px;border:1px solid var(--gray-border);border-radius:var(--radius-sm);font-family:'Heebo',sans-serif;direction:rtl">
@@ -698,10 +698,6 @@
       <button class="add-btn" style="background:#059669;color:white" onclick="addTravelItem()">+ הוסף</button>
     </div>
 
-    <!-- Search -->
-    <div style="padding:6px 10px;border-bottom:1px solid var(--gray-border);background:var(--gray-bg)">
-      <input type="text" id="travel-search" placeholder="🔍 חיפוש פריט..." oninput="renderTravelItems()" style="width:100%;padding:6px 10px;border:1px solid var(--gray-border);border-radius:var(--radius-sm);font-family:'Heebo',sans-serif;font-size:13px;direction:rtl;background:white">
-    </div>
 
     <!-- Items list -->
     <div id="travel-items-list"></div>
@@ -1688,6 +1684,13 @@ function showShopSuggestions() {
   setTimeout(() => document.addEventListener('click', () => { el.style.display = 'none'; }, {once:true}), 10);
 }
 
+function clearTravelInput() {
+  const input = document.getElementById('travel-name-input');
+  if (input) input.value = '';
+  const el = document.getElementById('travel-suggestions');
+  if (el) el.style.display = 'none';
+}
+
 function showTravelSuggestions() {
   const input = document.getElementById('travel-name-input');
   const el = document.getElementById('travel-suggestions');
@@ -1695,26 +1698,47 @@ function showTravelSuggestions() {
   const person = state.activeTravelPerson;
   if (!term) { el.style.display = 'none'; return; }
 
-  const allItems = state.travelItems.filter(i => i.person === person);
-  const matches = allItems.filter(i => normHe(i.name).includes(term));
-
+  const matches = state.travelItems.filter(i => i.person === person && normHe(i.name).includes(term));
   if (matches.length === 0) { el.style.display = 'none'; return; }
 
   el.innerHTML = '';
-  matches.slice(0,8).forEach(item => {
-    const div = document.createElement('div');
-    div.style.cssText = 'padding:9px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:0.5px solid var(--gray-border);font-size:14px';
-    const status = item.packed ? 'נארז' : item.archived ? 'במאגר' : 'לארוז';
-    const statusColor = item.packed ? 'var(--green-dark)' : item.archived ? 'var(--gray-text)' : '#059669';
-    const statusBg = item.packed ? 'var(--green-light)' : item.archived ? 'var(--gray-bg)' : '#ECFDF5';
-    div.innerHTML = `<span>${item.name}</span><span style="font-size:10px;color:${statusColor};background:${statusBg};padding:1px 6px;border-radius:8px">${status}</span>`;
-    div.onmousedown = (e) => {
-      e.preventDefault();
-      input.value = item.name;
-      el.style.display = 'none';
-      input.focus();
-    };
-    el.appendChild(div);
+  const btnBase = 'font-size:12px;border-radius:5px;padding:6px 10px;cursor:pointer;font-family:Heebo,sans-serif;';
+  const makeBtn = (label, style, handler) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = btnBase + style;
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', e => { e.stopPropagation(); handler(); });
+    return b;
+  };
+  const grey = 'background:var(--gray-bg);color:var(--text);border:1px solid var(--gray-border);';
+
+  matches.slice(0, 8).forEach(item => {
+    const row = document.createElement('div');
+    row.style.cssText = 'padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:0.5px solid var(--gray-border);font-size:14px';
+    const name = document.createElement('span');
+    name.style.flex = '1';
+    name.textContent = item.name;
+    if (item.archived) name.style.color = 'var(--gray-text)';
+    if (item.packed && !item.archived) name.style.textDecoration = 'line-through';
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:4px;flex-shrink:0;align-items:center';
+    if (item.archived) {
+      const tag = document.createElement('span');
+      tag.textContent = '📦 מאגר';
+      tag.style.cssText = 'font-size:10px;color:var(--gray-text)';
+      actions.appendChild(tag);
+      actions.appendChild(makeBtn('↩️ החזר לרשימה', grey, () => { toggleTravelArchive(item.id); clearTravelInput(); }));
+    } else if (item.packed) {
+      actions.appendChild(makeBtn('↩️ בטל סימון', grey, () => { toggleTravelItem(item.id); clearTravelInput(); }));
+    } else {
+      actions.appendChild(makeBtn('✅ סמן כנארז', 'background:#059669;color:white;border:none;', () => { toggleTravelItem(item.id); clearTravelInput(); }));
+    }
+    actions.appendChild(makeBtn('✏️', grey, () => { clearTravelInput(); editTravelItem(item.id); }));
+    row.appendChild(name);
+    row.appendChild(actions);
+    el.appendChild(row);
   });
   el.style.display = 'block';
   setTimeout(() => document.addEventListener('click', () => { el.style.display = 'none'; }, {once:true}), 10);
@@ -2836,12 +2860,10 @@ function renderTravelItems() {
   const el = document.getElementById('travel-items-list');
   if (!el) return;
   const person = state.activeTravelPerson;
-  const searchEl = document.getElementById('travel-search');
-  const searchTerm = searchEl ? searchEl.value.trim().toLowerCase() : '';
+  const searchTerm = '';
 
   const allItems = state.travelItems.filter(i => i.person === person);
 
-  // If searching — show results from both active and archived
   if (searchTerm) {
     const matches = allItems.filter(i => i.name.toLowerCase().includes(searchTerm));
     el.innerHTML = '';
