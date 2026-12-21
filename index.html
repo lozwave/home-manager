@@ -1498,6 +1498,7 @@ function renderShopItems() {
       groupItems.forEach(item => {
         const row = document.createElement('div');
         row.className = 'item-row';
+        row.dataset.list = 'shop'; row.dataset.id = item.id;
         row.style.background = 'white';
         row.innerHTML = `
           <div class="chk" onclick="purchaseItem(${item.id})" title="סמן כנרכש"></div>
@@ -1530,6 +1531,7 @@ function renderShopItems() {
       matchingPurchased.forEach(item => {
         const row = document.createElement('div');
         row.className = 'item-row';
+        row.dataset.list = 'purchased'; row.dataset.id = item.id;
         row.style.background = '#f0fdf4';
         row.innerHTML = `
           <div class="chk checked-green" onclick="unpurchaseItem(${item.id})" title="החזר לרשימה" style="cursor:pointer">
@@ -1630,6 +1632,25 @@ function normHe(str) {
   return (str || '').toLowerCase().replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ');
 }
 
+function jumpToShopItem(id, purchased) {
+  clearShopInput();
+  if (purchased) {
+    state.purchasedOpen = true;
+    const arrow = document.getElementById('purchased-arrow');
+    if (arrow) arrow.textContent = '▾';
+    renderPurchased();
+  }
+  setTimeout(() => {
+    const row = document.querySelector(`#${purchased ? 'purchased-list' : 'shop-items-list'} .item-row[data-id="${id}"]`);
+    if (!row) return;
+    row.scrollIntoView({behavior: 'smooth', block: 'center'});
+    const prev = row.style.background;
+    row.style.transition = 'background 0.4s';
+    row.style.background = '#FEF08A';
+    setTimeout(() => { row.style.background = prev; }, 2500);
+  }, 80);
+}
+
 function showShopSuggestions() {
   const input = document.getElementById('shop-name-input');
   const el = document.getElementById('shop-suggestions');
@@ -1664,8 +1685,10 @@ function showShopSuggestions() {
     if (purchased) name.style.cssText += ';text-decoration:line-through;color:var(--gray-text)';
     const actions = document.createElement('div');
     actions.style.cssText = 'display:flex;gap:4px;flex-shrink:0';
-    actions.appendChild(makeBtn('🔍', 'background:var(--gray-bg);color:var(--text);border:1px solid var(--gray-border);',
-      () => openPriceSearchByName(item.name)));
+    const grey = 'background:var(--gray-bg);color:var(--text);border:1px solid var(--gray-border);';
+    actions.appendChild(makeBtn('🔍', grey, () => openPriceSearchByName(item.name)));
+    actions.appendChild(makeBtn('📍', grey, () => jumpToShopItem(item.id, purchased)));
+    actions.appendChild(makeBtn('✏️', grey, () => { clearShopInput(); editShopItem(item.id, purchased); }));
     if (purchased) {
       actions.appendChild(makeBtn('↩️ החזר לרשימה', 'background:var(--gray-bg);color:var(--text);border:1px solid var(--gray-border);',
         () => { unpurchaseItem(item.id); clearShopInput(); }));
@@ -1841,6 +1864,7 @@ function renderPurchased() {
     groups[groupName].forEach(item => {
       const row = document.createElement('div');
       row.className = 'item-row';
+      row.dataset.list = 'purchased'; row.dataset.id = item.id;
       row.style.background = '#f9f9f9';
       row.innerHTML = `
         <div class="chk checked-green" onclick="unpurchaseItem(${item.id})" title="החזר לרשימה" style="cursor:pointer">
